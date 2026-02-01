@@ -70,5 +70,66 @@ def game():
     return render_template('game.html')
 
 
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+}
+
+
+@app.route("/images/extract", methods=["POST"])
+def extract_images():
+    data = request.get_json()
+
+    if not data or "url" not in data:
+        return jsonify({"error": "url is required"}), 400
+
+    page_url = data["url"]
+
+    try:
+        response = requests.get(
+            page_url,
+            headers=HEADERS,
+            timeout=10
+        )
+    except requests.exceptions.RequestException:
+        return jsonify({"error": "Failed to fetch page"}), 400
+
+    if response.status_code != 200:
+        return jsonify({"error": "Page not reachable"}), 400
+
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    images = []
+    seen = set()
+
+    for img in soup.find_all("img"):
+        src = img.get("src")
+        if not src:
+            continue
+
+        # Convert relative → absolute URL
+        full_url = urljoin(page_url, src)
+
+        if full_url in seen:
+            continue
+
+        seen.add(full_url)
+
+        images.append({
+            "src": full_url,
+            "alt": img.get("alt", "")
+        })
+
+    return jsonify({
+        "page_url": page_url,
+        "total_images": len(images),
+        "images": images
+    })
+
+
+
+
+
+
 if __name__ == '__main__':
     app.run(debug=True)
