@@ -1,7 +1,14 @@
-from flask import Flask, render_template, request, abort, send_from_directory, url_for, redirect
+from flask import Flask, render_template, request, abort, send_from_directory, url_for, redirect, jsonify
 import os
+import requests
+from urllib.parse import urlparse
+import mimetypes
+from flask_cors import CORS
+from bs4 import BeautifulSoup
 
 app = Flask(__name__)
+CORS(app)
+
 
 
 
